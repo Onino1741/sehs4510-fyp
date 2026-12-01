@@ -1,0 +1,39 @@
+rules_version = '2';
+
+// Prototype rules. Seat and booking documents stay open so the shared map works without a staff
+// account. Student accounts live in Firebase Authentication. Firestore stores only the email.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /seats/{seatId} {
+      allow read: if true;
+      allow write: if request.resource == null
+        || request.resource.data.status in ['available', 'reserved', 'occupied', 'verification'];
+    }
+
+    match /bookings/{bookingId} {
+      allow read: if true;
+      allow write: if request.resource == null
+        || (request.resource.data.seatId is string
+            && request.resource.data.studentId is string
+            && request.resource.data.startAt is number
+            && request.resource.data.endAt is number
+            && request.resource.data.status in
+               ['upcoming', 'reserved', 'checked_in', 'completed', 'expired', 'cancelled']);
+    }
+
+    match /meta/{docId} {
+      allow read, write: if true;
+    }
+
+    match /students/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email'])
+        && request.resource.data.email is string
+        && request.resource.data.email == request.auth.token.email;
+      allow delete: if false;
+    }
+  }
+}

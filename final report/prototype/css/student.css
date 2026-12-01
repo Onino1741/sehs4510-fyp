@@ -1,0 +1,128 @@
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body {
+  display: flex; flex-direction: column;
+  background: #e7edf6;
+  color: #1f2a44;
+  font: 16px/1.4 "Segoe UI", system-ui, sans-serif;
+  overflow: hidden;
+  height: 100dvh;
+}
+.bar {
+  z-index: 5; flex: none;
+  display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap;
+  padding: calc(8px + env(safe-area-inset-top)) 10px 8px;
+  background: rgba(255, 255, 255, .94);
+  border-bottom: 1px solid #d5ddec;
+}
+.toprow, .whenrow { display: flex; align-items: flex-end; gap: 8px; width: 100%; }
+.toprow { justify-content: space-between; }
+.whenrow .when { flex: 1; }
+.who { min-width: 148px; text-align: right; }
+.who input { text-transform: uppercase; text-align: right; }
+.who input[readonly] { background: #f4f7fb; }
+.linkout { all: unset; cursor: pointer; margin-top: 2px; font-size: 11px; font-weight: 700; color: #8c1d40; text-align: right; }
+.floors { display: flex; background: #e8eef8; border-radius: 10px; padding: 3px; }
+.floors button {
+  all: unset; cursor: pointer; min-width: 44px; min-height: 36px;
+  padding: 0 10px; border-radius: 8px; text-align: center;
+  font: 700 14px "Segoe UI", sans-serif; color: #5c6b88;
+}
+.floors button.on { background: #fff; color: #1f2a44; box-shadow: 0 1px 3px rgba(31, 42, 68, .18); }
+.when { display: flex; flex-direction: column; font-size: 11px; font-weight: 700; color: #5c6b88; gap: 1px; }
+.when input, .hms select {
+  font: 600 16px "Segoe UI", sans-serif; color: #1f2a44;
+  border: 1px solid #d5ddec; border-radius: 8px; padding: 6px 8px; background: #fff;
+  min-height: 36px; width: 100%;
+}
+.hms { display: flex; align-items: center; gap: 4px; }
+.hms select { width: auto; min-width: 64px; }
+.quota, .mine {
+  width: 100%;
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: #1f2a44;
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+.quota { background: #eef4ea; }
+.hours { width: 100%; margin: 0; padding: 6px 10px; font-size: 12.5px; font-weight: 650; color: #1f2a44; border-radius: 8px; background: #e9eefb; }
+.hours span { display: block; margin-top: 2px; font-size: 11px; font-weight: 500; color: #4a5b7d; }
+.mine { background: #fff; border: 1px solid #d5ddec; border-left: 4px solid #1f2a44; }
+.mine.empty { color: #5c6b88; font-weight: 600; border-left-color: #c5d0e4; }
+.mine.warn { background: #fff6dc; border-color: #ecc34f; border-left-color: #e0a100; color: #5f4400; }
+.stage { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; }
+.stage .mapsvg { contain: layout paint; }
+
+.scrim { position: fixed; inset: 0; background: rgba(16, 24, 40, .28); z-index: 6; }
+.sheet {
+  position: fixed; z-index: 7; left: 0; right: 0; bottom: 0;
+  max-height: min(78dvh, 560px); overflow: auto;
+  background: #fff; border-radius: 18px 18px 0 0;
+  padding: 8px 16px calc(16px + env(safe-area-inset-bottom));
+  box-shadow: 0 -8px 30px rgba(31, 42, 68, .18);
+  transform: translate3d(0, 110%, 0);
+  transition: transform .28s cubic-bezier(.2, .85, .2, 1);
+  will-change: transform;
+}
+.sheet.show { transform: translate3d(0, 0, 0); }
+.handle { width: 40px; height: 4px; border-radius: 4px; background: #d5ddec; margin: 4px auto 10px; }
+.sheet h2 { font: 700 20px Georgia, "Times New Roman", serif; }
+.sub { color: #5c6b88; font-size: 13px; margin-top: 2px; }
+.pill { display: inline-block; margin-top: 8px; padding: 2px 10px; border-radius: 999px; color: #fff; font-size: 12px; font-weight: 700; }
+.pill.available { background: #2fbf78; }
+.pill.reserved, .pill.upcoming, .pill.verification { background: #9aa5b8; }
+.pill.occupied { background: #ea4b55; }
+.note { margin: 10px 0 0; font-size: 13px; color: #3d4c6a; background: #f4f7fb; border-radius: 10px; padding: 8px 10px; }
+.msg { margin-top: 10px; padding: 8px 10px; border-radius: 8px; font-size: 14px; font-weight: 650; }
+.msg.ok { background: #e7f7ee; color: #17613c; }
+.msg.err { background: #fdecee; color: #922a33; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.grid label, .full label { display: grid; gap: 4px; font-size: 12px; font-weight: 700; color: #5c6b88; }
+.grid input, .grid select, .full input {
+  font: 600 16px "Segoe UI", sans-serif; color: #1f2a44;
+  border: 1px solid #d5ddec; border-radius: 10px; padding: 10px; background: #fff; width: 100%; min-height: 44px;
+}
+.full { margin-top: 8px; }
+.row { display: flex; gap: 8px; margin-top: 12px; }
+.row button {
+  flex: 1; min-height: 48px; border-radius: 12px; border: 0; cursor: pointer;
+  font: 700 16px "Segoe UI", sans-serif;
+}
+.go { background: #1f2a44; color: #fff; }
+.flat { background: #eef2f8; color: #1f2a44; }
+.stop { background: #fff; color: #c4303b; border: 1px solid #f0c2c6 !important; }
+
+.gate {
+  position: fixed; inset: 0; z-index: 30;
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px 16px;
+  background: rgba(231, 237, 246, .96);
+}
+.gate[hidden] { display: none; }
+.gatebox {
+  width: min(400px, 100%);
+  background: #fff; border: 1px solid #d5ddec; border-radius: 16px;
+  padding: 22px 20px 18px;
+  box-shadow: 0 12px 40px rgba(31, 42, 68, .12);
+}
+.gatebox h1 { font: 700 26px Georgia, "Times New Roman", serif; color: #1f2a44; }
+.gatebox p { margin: 6px 0 0; color: #4a5b7d; font-size: 14px; }
+.gatebox label { display: grid; gap: 4px; margin-top: 14px; font-size: 12px; font-weight: 700; color: #5c6b88; }
+.gatebox input {
+  font: 600 16px "Segoe UI", sans-serif; color: #1f2a44;
+  border: 1px solid #d5ddec; border-radius: 10px; padding: 10px; background: #fff; width: 100%; min-height: 44px;
+}
+.gatebox .go, .gatebox .textbtn { width: 100%; margin-top: 12px; min-height: 46px; border-radius: 12px; cursor: pointer; font: 700 16px "Segoe UI", sans-serif; }
+.gatebox .go { border: 0; background: #1f2a44; color: #fff; }
+.gatebox .textbtn { border: 0; background: transparent; color: #8c1d40; min-height: 36px; }
+.gatemsg { min-height: 1.2em; font-weight: 650; }
+.gatemsg.err { color: #922a33; }
+.gatemsg.ok { color: #17613c; }
+
+@media (min-width: 800px) {
+  .sheet { left: auto; width: min(420px, 92vw); right: 16px; bottom: 16px; border-radius: 18px; }
+  .bar { padding-left: 16px; padding-right: 16px; }
+  .when input { width: 148px; }
+}

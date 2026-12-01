@@ -1,0 +1,60 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>CPCE Library | Book a seat</title>
+  <link rel="stylesheet" href="css/map.css?v=20261118a">
+  <link rel="stylesheet" href="css/student.css?v=20261114b">
+</head>
+<body>
+  <header class="bar">
+    <div class="toprow">
+      <div class="floors" id="floors" role="tablist"></div>
+      <label class="when who">Student ID
+        <input id="sid" maxlength="9" placeholder="xxxxxxxxS/A" readonly title="Filled from your CPCE email after sign-in">
+        <button type="button" id="signout" class="linkout" hidden>Sign out</button>
+      </label>
+    </div>
+    <div class="whenrow">
+      <label class="when">Date<input id="date" type="date"></label>
+      <label class="when">Time<span class="hms"><select id="timeH" aria-label="Hour"></select><span>:</span><select id="timeM" aria-label="Minute"></select></span></label>
+    </div>
+    <p class="hours" id="hours"></p>
+    <p class="quota" id="quota"></p>
+    <p class="mine" id="mine"></p>
+  </header>
+  <main id="mapWrap" class="stage"></main>
+  <div class="scrim" id="scrim" hidden></div>
+  <section class="sheet" id="sheet" hidden aria-modal="true" role="dialog"></section>
+
+  <div id="gate" class="gate">
+    <form id="gateForm" class="gatebox">
+      <h1>CPCE Library</h1>
+      <p id="gateLead">Sign in with your CPCE email to book a seat.</p>
+      <div id="gateFields">
+        <label>Email<input id="gateEmail" type="email" autocomplete="username" placeholder="xxxxxxxxS/A@common.cpce-polyu.edu.hk" required></label>
+        <label>Password<input id="gatePass" type="password" autocomplete="current-password" minlength="6" required></label>
+        <button type="submit" id="gateSubmit" class="go">Sign in</button>
+        <button type="button" id="gateMode" class="textbtn">Create an account</button>
+      </div>
+      <p id="gateMsg" class="gatemsg"></p>
+      <div id="gateWait" hidden>
+        <button type="button" id="gateRefresh" class="go">I have verified my email</button>
+        <button type="button" id="gateResend" class="textbtn">Resend verification email</button>
+        <button type="button" id="gateOut" class="textbtn">Use a different email</button>
+      </div>
+    </form>
+  </div>
+
+  <script src="js/rules.js?v=20261114d"></script>
+  <script src="js/floordata.js?v=20261114b"></script>
+  <script src="js/floors.js?v=20261114b"></script>
+  <script src="js/firebase-config.js?v=20261114b"></script>
+  <script src="js/store.js?v=20261114c"></script>
+  <script src="js/mapview.js?v=20261118a"></script>
+  <script src="js/marks.js?v=20261118b"></script>
+  <script src="js/student.js?v=20261202a"></script>
+</body>
+</html>
+

@@ -1,0 +1,124 @@
+/* Lobby display: deep-space background, glowing seats, no descriptive text. */
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body.lobby {
+  background: #050812;
+  color: #e9eefc;
+  font-family: "Segoe UI", "Inter", system-ui, sans-serif;
+  overflow: hidden;
+  position: relative;
+}
+.aurora {
+  position: fixed; inset: 0;
+  background:
+    radial-gradient(900px 600px at 68% 38%, rgba(48, 98, 190, .28), transparent 70%),
+    radial-gradient(700px 520px at 18% 82%, rgba(26, 160, 140, .16), transparent 70%),
+    radial-gradient(600px 400px at 90% 90%, rgba(130, 60, 200, .14), transparent 70%),
+    linear-gradient(180deg, #070c1a, #04060e);
+}
+.dots {
+  position: fixed; inset: 0; opacity: .5;
+  background-image: radial-gradient(rgba(150, 175, 230, .13) 1px, transparent 1.4px);
+  background-size: 28px 28px;
+  mask-image: radial-gradient(ellipse at 60% 45%, #000 30%, transparent 85%);
+  -webkit-mask-image: radial-gradient(ellipse at 60% 45%, #000 30%, transparent 85%);
+}
+
+/* ------------------------------------------------------------ floor rail */
+.rail {
+  position: fixed; left: 28px; top: 50%; transform: translateY(-50%);
+  display: flex; flex-direction: column; gap: 14px; z-index: 5;
+}
+.fcard {
+  all: unset; box-sizing: border-box; cursor: pointer;
+  width: 112px; padding: 14px 14px 12px;
+  border-radius: 20px;
+  background: linear-gradient(160deg, rgba(30, 44, 78, .72), rgba(12, 18, 36, .72));
+  border: 1.5px solid rgba(140, 165, 230, .16);
+  backdrop-filter: blur(6px);
+  display: grid; grid-template-columns: 1fr; gap: 8px;
+  transition: transform .25s, border-color .25s, box-shadow .25s, background .25s;
+  position: relative; overflow: hidden;
+}
+.fcard:hover { transform: translateX(4px); border-color: rgba(160, 190, 255, .4); }
+.fcard.active {
+  border-color: rgba(120, 190, 255, .85);
+  box-shadow: 0 0 0 1px rgba(120, 190, 255, .25), 0 0 34px rgba(80, 150, 255, .35), inset 0 0 30px rgba(80, 150, 255, .12);
+  background: linear-gradient(160deg, rgba(40, 70, 140, .8), rgba(14, 24, 52, .8));
+  transform: translateX(10px);
+}
+.fcard .fn { font-size: 44px; font-weight: 800; line-height: .95; letter-spacing: -1px; display: flex; align-items: baseline; gap: 3px; }
+.fcard .fn small { font-size: 17px; font-weight: 700; opacity: .55; letter-spacing: 0; }
+.fcard .free { font-size: 21px; font-weight: 800; color: #2bf08a; text-shadow: 0 0 14px rgba(43, 240, 138, .75); display: flex; align-items: center; gap: 7px; }
+.fcard .free i { width: 10px; height: 10px; border-radius: 3px; background: #2bf08a; box-shadow: 0 0 10px #2bf08a; display: inline-block; }
+.fcard .mini { display: flex; height: 7px; border-radius: 4px; overflow: hidden; background: rgba(255, 255, 255, .07); }
+.fcard .mini b { display: block; height: 100%; transition: width .6s; }
+.fcard .mini .g { background: #1fe27c; box-shadow: 0 0 8px #1fe27c; }
+.fcard .mini .y { background: #8d98b0; }
+.fcard .mini .r { background: #ff4660; }
+.fcard .tick { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: linear-gradient(90deg, #5aa8ff, #9be1ff); }
+.fcard.active .tick.run { animation: grow var(--dur, 15s) linear forwards; }
+@keyframes grow { from { width: 0; } to { width: 100%; } }
+
+/* ------------------------------------------- booking QR (students scan it) */
+.bookqr {
+  position: fixed; left: 28px; top: 20px; z-index: 6; width: 112px;
+  padding: 8px 8px 7px; border-radius: 16px; text-align: center;
+  background: rgba(14, 22, 44, .72); border: 1.5px solid rgba(140, 165, 230, .22);
+  backdrop-filter: blur(6px); box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+}
+.bookqr img { display: block; width: 96px; height: 96px; margin: 0 auto 5px; background: #fff; border-radius: 8px; }
+.bookqr span { font-size: 13px; font-weight: 700; letter-spacing: .3px; color: rgba(220, 232, 255, .92); }
+/* short screens: the floor cards fill the left edge, so the QR moves to the bottom-right corner */
+@media (max-height: 759px) {
+  .bookqr {
+    left: auto; top: auto; right: 22px; bottom: 8px; width: auto;
+    display: flex; align-items: center; gap: 10px; padding: 6px 12px 6px 6px; border-radius: 16px;
+  }
+  .bookqr img { width: 78px; height: 78px; margin: 0; }
+  .bookqr span { font-size: 14px; max-width: 70px; text-align: left; line-height: 1.2; }
+}
+@media (min-height: 900px) {
+  .bookqr { width: 150px; padding: 10px 10px 9px; border-radius: 20px; top: 28px; }
+  .bookqr img { width: 128px; height: 128px; }
+  .bookqr span { font-size: 17px; }
+}
+
+/* ----------------------------------------------------------------- stage */
+.stage {
+  position: fixed; left: 190px; right: 24px; top: 22px; bottom: 96px;
+  display: flex; align-items: center; justify-content: center;
+}
+.mapwrap { width: 100%; height: 100%; animation: fadein .6s ease; }
+.mapwrap.split { display: flex; gap: 36px; align-items: stretch; }
+.mapwrap.split .mapsvg { height: 100%; width: 0; min-width: 0; }
+.mapwrap .mapsvg { filter: drop-shadow(0 30px 50px rgba(0, 0, 0, .55)); }
+@keyframes fadein { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
+
+/* ---------------------------------------------------------------- legend */
+.legend {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 22px;
+  padding: 12px 28px; border-radius: 999px;
+  background: rgba(14, 22, 44, .72); border: 1.5px solid rgba(140, 165, 230, .18);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, .5);
+}
+.legend .sep { width: 1.5px; height: 46px; background: rgba(160, 185, 240, .22); }
+.legend svg { width: 40px; height: 40px; overflow: visible; }
+.legend .tag { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.legend .tag small { font: 650 11px/1 "Segoe UI", system-ui, sans-serif; color: rgba(214, 224, 255, .88); letter-spacing: .1px; }
+
+/* ----------------------------------------------------------------- clock */
+.clock {
+  position: fixed; right: 34px; top: 26px;
+  font-size: 34px; font-weight: 300; letter-spacing: 2px; color: rgba(210, 225, 255, .85);
+  font-variant-numeric: tabular-nums; text-shadow: 0 0 18px rgba(100, 160, 255, .5);
+}
+
+@media (max-width: 900px) {
+  .rail { flex-direction: row; top: auto; bottom: 90px; left: 50%; transform: translateX(-50%); }
+  .fcard { width: 92px; }
+  .stage { left: 8px; right: 8px; bottom: 190px; }
+}
+

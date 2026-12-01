@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CPCE Library | Live Seat Map</title>
+  <link rel="stylesheet" href="css/map.css?v=20261118a">
+  <link rel="stylesheet" href="css/global.css?v=20261118b">
+</head>
+<body class="lobby">
+  <div class="aurora"></div>
+  <div class="dots"></div>
+
+  <aside class="rail" id="rail" aria-label="Floors"></aside>
+
+  <aside class="bookqr" aria-label="Scan to book">
+    <img src="qr/portal.svg" alt="QR code: book a seat or study room">
+    <span>Scan to book</span>
+  </aside>
+
+  <main class="stage">
+    <div id="mapWrap" class="mapwrap" aria-live="polite"></div>
+  </main>
+
+  <footer class="legend" id="legend" aria-hidden="true"></footer>
+  <div class="clock" id="clock"></div>
+
+  <script src="js/rules.js?v=20261114d"></script>
+  <script src="js/floordata.js?v=20261026b"></script>
+  <script src="js/floors.js?v=20261026b"></script>
+  <script src="js/firebase-config.js?v=20261026b"></script>
+  <script src="js/store.js?v=20261114c"></script>
+  <script src="js/mapview.js?v=20261118a"></script>
+  <script src="js/marks.js?v=20261118c"></script>
+  <script src="js/global.js?v=20261118b"></script></script>
+</body>
+</html>
+
