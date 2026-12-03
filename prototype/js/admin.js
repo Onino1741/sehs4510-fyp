@@ -11,7 +11,10 @@
   var flash = null;
   var view = null;
   var filters = { avail: false, power: false, pc: false };
-  var log = [];
+  var log = [];                 // always keep a session copy so buttons keep working offline
+  var cloudLog = [];
+  var cloudLogReady = false;
+  var unsubLogs = null;
   var lastSig = '';
   var panelSig = '';
 
@@ -29,7 +32,13 @@
     return R.validStudentId(v) ? v : '';           // 8 digits + S or A, like a CPCE student number
   }
 
-  function addLog(text) { log.unshift({ t: S.now(), text: text }); if (log.length > 40) log.pop(); }
+  function addLog(text) {
+    var entry = { t: S.now(), text: text };
+    log.unshift(entry);
+    if (log.length > 40) log.pop();
+    // Fire-and-forget: never await, never throw into click handlers.
+    try { S.appendLog(text, { page: 'admin', actor: 'admin' }); } catch (e) { /* ignore */ }
+  }
 
   /* ------------------------------------------------- date / time viewer */
   // The console shows live data until a later date or time is picked. Then every place that has a booking
@@ -184,11 +193,35 @@
     $('zones').innerHTML = html;
   }
 
+  function displayLogRows() {
+    return cloudLogReady ? cloudLog : log;
+  }
   function renderLog() {
-    var html = '<h2>Activity log <small>this session</small></h2>';
-    if (!log.length) html += '<p class="empty">No actions yet. Reservations, check-ins, releases and automatic grace-period expiries are listed here.</p>';
-    log.slice(0, 8).forEach(function (l) { html += '<div class="logrow"><time>' + fmtTime(l.t) + '</time><span>' + esc(l.text) + '</span></div>'; });
-    $('log').innerHTML = html;
+    var rows = displayLogRows();
+    var src = cloudLogReady ? 'Firebase' : 'this session';
+    var html = '<h2>Edit log <small>' + src + '</small></h2>';
+    if (!rows.length) {
+      html += '<p class="empty">No actions yet. Staff edits, bookings, check-ins, releases and grace-period expiries are listed here.</p>';
+    }
+    rows.slice(0, 12).forEach(function (l) {
+      var when = l.at ? String(l.at).slice(11, 16) : fmtTime(l.t);
+      html += '<div class="logrow"><time>' + esc(when) + '</time><span>' + esc(l.text) + '</span></div>';
+    });
+    if ($('log')) $('log').innerHTML = html;
+  }
+  function attachCloudLogs() {
+    try {
+      if (unsubLogs) { unsubLogs(); unsubLogs = null; }
+      if (!S.subscribeLogs) return;
+      unsubLogs = S.subscribeLogs(function (rows) {
+        cloudLog = rows || [];
+        cloudLogReady = true;
+        renderLog();
+      }, 40);
+    } catch (e) {
+      cloudLogReady = false;
+      renderLog();
+    }
   }
 
   function renderPanel() {
@@ -418,6 +451,14 @@
     if (want && F.RESOURCE_BY_ID[want]) { selected = want; paintMap(); renderPanel(); }
     S.subscribe(function () { renderAll(false); });
     S.onConflict(function (text) { setFlash('err', text); addLog('Conflict: ' + text); renderAll(true); });
+    // Attach logs after wire(), so a Firestore listener problem cannot block buttons.
+    try {
+      S.onReady(function () { attachCloudLogs(); });
+      S.onStatus(function (st) {
+        if (st === 'cloud') attachCloudLogs();
+        else { cloudLogReady = false; renderLog(); }
+      });
+    } catch (e) { cloudLogReady = false; }
     setInterval(function () { renderAll(false); }, 1000);
   }
 

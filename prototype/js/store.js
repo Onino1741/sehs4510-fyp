@@ -471,6 +471,65 @@
     saveStudentEmail: function (uid, email) {
       if (!cloud || !uid || !email) return Promise.resolve();
       return cloud.fs.setDoc(cloud.fs.doc(cloud.db, 'students', uid), { email: email });
+    },
+    // Best-effort website log. Must never throw into page handlers.
+    appendLog: function (text, meta) {
+      try {
+        meta = meta || {};
+        var ts = Store.now();
+        var d = new Date(ts);
+        function p2(n) { return (n < 10 ? '0' : '') + n; }
+        var entry = {
+          t: ts,
+          at: d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) +
+            ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds()),
+          text: String(text || '').slice(0, 480),
+          page: String(meta.page || 'site').slice(0, 40),
+          actor: String(meta.actor || 'system').slice(0, 80)
+        };
+        if (!entry.text || !cloud || status !== 'cloud') return Promise.resolve(false);
+        return cloud.fs.addDoc(cloud.fs.collection(cloud.db, 'logs'), entry).then(function () {
+          return true;
+        }).catch(function () { return false; });
+      } catch (e) {
+        return Promise.resolve(false);
+      }
+    },
+    // Newest first. Safe no-op unsubscribe when cloud is unavailable.
+    subscribeLogs: function (cb, limitN) {
+      try {
+        limitN = limitN || 40;
+        if (typeof cb !== 'function') return function () {};
+        if (!cloud || status !== 'cloud' || !cloud.fs.query || !cloud.fs.orderBy || !cloud.fs.limit) {
+          cb([]);
+          return function () {};
+        }
+        var q = cloud.fs.query(
+          cloud.fs.collection(cloud.db, 'logs'),
+          cloud.fs.orderBy('t', 'desc'),
+          cloud.fs.limit(limitN)
+        );
+        return cloud.fs.onSnapshot(q, function (snap) {
+          var rows = [];
+          try {
+            snap.forEach(function (doc) {
+              var d = doc.data() || {};
+              rows.push({
+                id: doc.id,
+                t: d.t || 0,
+                at: d.at || '',
+                text: d.text || '',
+                page: d.page || '',
+                actor: d.actor || ''
+              });
+            });
+          } catch (e) { rows = []; }
+          cb(rows);
+        }, function () { cb([]); });
+      } catch (e) {
+        try { cb([]); } catch (e2) { /* ignore */ }
+        return function () {};
+      }
     }
   };
   root.Store = Store;

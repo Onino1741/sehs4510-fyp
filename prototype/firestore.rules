@@ -35,5 +35,22 @@ service cloud.firestore {
         && request.resource.data.email == request.auth.token.email;
       allow delete: if false;
     }
+
+    // Website Edit log. Create-only. If this feature breaks the app, remove these writes from JS
+    // and redeploy; the existing logs documents can stay or be deleted in the console.
+    match /logs/{logId} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['t', 'at', 'text', 'page', 'actor'])
+        && request.resource.data.t is number
+        && request.resource.data.at is string
+        && request.resource.data.at.size() > 0
+        && request.resource.data.at.size() < 40
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() < 500
+        && request.resource.data.page is string
+        && request.resource.data.actor is string;
+      allow update, delete: if false;
+    }
   }
 }
