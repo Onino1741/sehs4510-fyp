@@ -471,44 +471,6 @@
     saveStudentEmail: function (uid, email) {
       if (!cloud || !uid || !email) return Promise.resolve();
       return cloud.fs.setDoc(cloud.fs.doc(cloud.db, 'students', uid), { email: email });
-    },
-    // Best-effort website log. If Firestore is down, the call is ignored so the UI still works.
-    appendLog: function (text, meta) {
-      meta = meta || {};
-      var entry = {
-        t: Store.now(),
-        text: String(text || '').slice(0, 480),
-        page: String(meta.page || 'site').slice(0, 40),
-        actor: String(meta.actor || 'system').slice(0, 80)
-      };
-      if (!entry.text) return Promise.resolve(false);
-      if (!cloud || status !== 'cloud') return Promise.resolve(false);
-      return cloud.fs.addDoc(cloud.fs.collection(cloud.db, 'logs'), entry).then(function () {
-        return true;
-      }).catch(function () {
-        return false;
-      });
-    },
-    // Newest first. cb(rows) where rows are { id, t, text, page, actor }.
-    subscribeLogs: function (cb, limitN) {
-      limitN = limitN || 40;
-      if (!cloud || status !== 'cloud') {
-        cb([]);
-        return function () {};
-      }
-      var q = cloud.fs.query(
-        cloud.fs.collection(cloud.db, 'logs'),
-        cloud.fs.orderBy('t', 'desc'),
-        cloud.fs.limit(limitN)
-      );
-      return cloud.fs.onSnapshot(q, function (snap) {
-        var rows = [];
-        snap.forEach(function (doc) {
-          var d = doc.data() || {};
-          rows.push({ id: doc.id, t: d.t || 0, text: d.text || '', page: d.page || '', actor: d.actor || '' });
-        });
-        cb(rows);
-      }, function () { cb([]); });
     }
   };
   root.Store = Store;
