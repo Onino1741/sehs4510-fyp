@@ -431,6 +431,18 @@
         ? { type: 'ok', text: name === 'leave' ? 'You left early. This place is available again.' : 'Cancelled.' }
         : { type: 'err', text: res.message };
     }
+    if (res && res.ok) {
+      var lines = {
+        continue: id + ' continued open seat ' + selected,
+        report: id + ' reported unattended seat ' + selected,
+        confirm: id + ' confirmed still here at ' + selected,
+        book: id + ' booked ' + selected,
+        checkin: id + (res.renewed ? ' continued (check-in) at ' : ' checked in at ') + selected,
+        cancel: id + ' cancelled booking at ' + selected,
+        leave: id + ' left early from ' + selected
+      };
+      if (lines[name]) S.appendLog(lines[name], { page: 'student', actor: id });
+    }
     paint();
     openSheet();
   }

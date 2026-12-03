@@ -11,9 +11,12 @@
   var flash = null;
   var view = null;
   var filters = { avail: false, power: false, pc: false };
-  var log = [];
+  var log = [];                 // session fallback while cloud is connecting or offline
+  var cloudLog = [];
+  var cloudLogReady = false;
   var lastSig = '';
   var panelSig = '';
+  var unsubLogs = null;
 
   function $(id) { return document.getElementById(id); }
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
@@ -29,7 +32,24 @@
     return R.validStudentId(v) ? v : '';           // 8 digits + S or A, like a CPCE student number
   }
 
-  function addLog(text) { log.unshift({ t: S.now(), text: text }); if (log.length > 40) log.pop(); }
+  function addLog(text) {
+    log.unshift({ t: S.now(), text: text });
+    if (log.length > 40) log.pop();
+    S.appendLog(text, { page: 'admin', actor: 'admin' });
+    renderLog();
+  }
+  function displayLog() {
+    return cloudLogReady ? cloudLog : log;
+  }
+  function attachCloudLogs() {
+    if (unsubLogs) { unsubLogs(); unsubLogs = null; }
+    if (!S.isReady || !S.subscribeLogs) return;
+    unsubLogs = S.subscribeLogs(function (rows) {
+      cloudLog = rows || [];
+      cloudLogReady = true;
+      renderLog();
+    }, 40);
+  }
 
   /* ------------------------------------------------- date / time viewer */
   // The console shows live data until a later date or time is picked. Then every place that has a booking
@@ -185,10 +205,14 @@
   }
 
   function renderLog() {
-    var html = '<h2>Activity log <small>this session</small></h2>';
-    if (!log.length) html += '<p class="empty">No actions yet. Reservations, check-ins, releases and automatic grace-period expiries are listed here.</p>';
-    log.slice(0, 8).forEach(function (l) { html += '<div class="logrow"><time>' + fmtTime(l.t) + '</time><span>' + esc(l.text) + '</span></div>'; });
-    $('log').innerHTML = html;
+    var rows = displayLog();
+    var src = cloudLogReady ? 'Firebase' : 'this session';
+    var html = '<h2>Edit log <small>' + src + '</small></h2>';
+    if (!rows.length) html += '<p class="empty">No actions yet. Staff edits, student bookings, check-ins, releases and automatic grace-period expiries are listed here.</p>';
+    rows.slice(0, 12).forEach(function (l) {
+      html += '<div class="logrow"><time>' + fmtTime(l.t) + '</time><span>' + esc(l.text) + '</span></div>';
+    });
+    if ($('log')) $('log').innerHTML = html;
   }
 
   function renderPanel() {
@@ -418,6 +442,11 @@
     if (want && F.RESOURCE_BY_ID[want]) { selected = want; paintMap(); renderPanel(); }
     S.subscribe(function () { renderAll(false); });
     S.onConflict(function (text) { setFlash('err', text); addLog('Conflict: ' + text); renderAll(true); });
+    S.onReady(function () { attachCloudLogs(); });
+    S.onStatus(function (st) {
+      if (st === 'cloud') attachCloudLogs();
+      if (st !== 'cloud') { cloudLogReady = false; renderLog(); }
+    });
     setInterval(function () { renderAll(false); }, 1000);
   }
 
