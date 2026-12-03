@@ -100,6 +100,9 @@
     view = MV.create($('mapWrap'), floor, { theme: 'light', labels: true, zoom: true, onPick: pick });
     paintMap();
   }
+  function resetMapView() {
+    if (view && view.resetView) view.resetView();
+  }
   function paintMap() { if (view) view.update(shown(), { selected: selected, dim: dim }); }
 
   function pick(id) {
@@ -365,6 +368,7 @@
       renderChips(); paintMap();
     });
     $('ffday').onclick = function () { S.advanceMinutes(24 * 60); addLog('Demo clock advanced by 1 day'); renderAll(true); };
+    if ($('mapReset')) $('mapReset').onclick = resetMapView;
     $('ff10').onclick = function () { S.advanceMinutes(10); addLog('Demo clock advanced by 10 minutes'); renderAll(true); };
     $('crowd').onclick = function () {
       var n = S.addCrowd();
