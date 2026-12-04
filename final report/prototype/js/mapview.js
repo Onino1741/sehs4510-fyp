@@ -654,7 +654,9 @@
         drag = null;
       });
       window.addEventListener('pointercancel', function (e) { delete pointers[e.pointerId]; pinch = null; drag = null; });
-      svg.addEventListener('dblclick', function () { vb = { x: 0, y: 0, w: geo.w, h: geo.h }; apply(); });
+      function resetViewBox() { vb = { x: 0, y: 0, w: geo.w, h: geo.h }; apply(); }
+      svg.addEventListener('dblclick', resetViewBox);
+      svg._resetView = resetViewBox;
     }
 
     function update(state, o) {
@@ -680,7 +682,7 @@
       });
     }
 
-    return { svg: svg, update: update, geo: geo, nodes: nodes };
+    return { svg: svg, update: update, geo: geo, nodes: nodes, resetView: function () { if (svg._resetView) svg._resetView(); } };
   }
 
   root.MapView = { create: create, icon: icon, ICONS: ICONS, colourOf: colourOf };

@@ -105,6 +105,7 @@ h1, h2, .serif { font-family: Georgia, "Times New Roman", serif; }
 }
 .mapwrap { position: absolute; inset: 14px; }
 .hint { position: absolute; left: 14px; bottom: 10px; color: #8591ab; font-size: 12px; pointer-events: none; }
+.mapreset { position: absolute; right: 12px; bottom: 10px; z-index: 2; padding: 6px 12px; font-size: 12px; background: rgba(255,255,255,.94); }
 .note { padding: 9px 16px; border-top: 1px solid var(--line); color: var(--ink2); font-size: 12px; }
 
 /* ---------------------------------------------------------------- sidebar */
@@ -161,6 +162,25 @@ h1, h2, .serif { font-family: Georgia, "Times New Roman", serif; }
   .layout { grid-template-columns: 1fr; }
   .side { overflow: visible; }
   .canvas { min-height: 460px; }
+}
+
+@media (max-width: 820px) {
+  body.console { min-height: 100dvh; }
+  .top { flex-direction: column; align-items: flex-start; gap: 10px; padding: 12px 14px; }
+  .brand h1 { font-size: 16px; line-height: 1.25; }
+  .tools { width: 100%; flex-wrap: wrap; gap: 8px; }
+  .tools .clock { width: 100%; padding-right: 0; }
+  .tools .btn { flex: 1 1 calc(50% - 8px); min-height: 40px; }
+  .layout { padding: 12px; gap: 12px; }
+  .toolbar, .whenbar { gap: 8px; }
+  .legend { margin-left: 0; width: 100%; flex-wrap: wrap; }
+  .canvas { min-height: min(62dvh, 480px); touch-action: none; overflow: hidden; }
+  .mapcard { overflow: hidden; }
+  .mapwrap { touch-action: none; }
+  .hint { max-width: calc(100% - 110px); }
+  .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .field { grid-template-columns: 1fr; }
+  .logrow { grid-template-columns: 72px 1fr; }
 }
 
 

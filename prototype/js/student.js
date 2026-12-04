@@ -280,13 +280,6 @@
     $('gateFields').hidden = on;
     $('gateWait').hidden = !on;
   }
-  function rememberEmail(user) {
-    if (!user || !user.email) return;
-    var refresh = user.getIdToken ? user.getIdToken(true) : Promise.resolve();
-    refresh.then(function () { return S.saveStudentEmail(user.uid, user.email); }).catch(function (err) {
-      console.warn('Could not save the student email', err);
-    });
-  }
   function applyStudent(email) {
     var id = idFromEmail(email);
     $('sid').value = id;
@@ -327,7 +320,6 @@
         return;
       }
       applyStudent(user.email);
-      rememberEmail(user);
     });
     $('gateMode').addEventListener('click', function () {
       creating = !creating;
@@ -367,7 +359,6 @@
       A.reload(user).then(function () {
         if (auth.currentUser && auth.currentUser.emailVerified) {
           applyStudent(auth.currentUser.email);
-          rememberEmail(auth.currentUser);
         } else gateMsg('The email is not verified yet. Open the link in the message first.', 'err');
       }).catch(function (err) { gateMsg(authError(err), 'err'); });
     });

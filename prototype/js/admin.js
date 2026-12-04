@@ -360,6 +360,7 @@
     $('panel').addEventListener('input', function (e) {
       if (e.target.id === 'studentId') { e.target.value = e.target.value.toUpperCase(); S.setStudent(e.target.value.trim()); }
     });
+    if ($('mapReset')) $('mapReset').onclick = function () { if (view && view.resetView) view.resetView(); };
     $('chips').addEventListener('click', function (e) {
       var c = e.target.closest ? e.target.closest('.chip') : null;
       if (!c) return;
