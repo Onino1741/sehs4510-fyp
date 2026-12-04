@@ -308,6 +308,7 @@
       auth = authMod.getAuth(app);
       cloud = { db: db, fs: fs, auth: auth, authMod: authMod };
       notifyAuth();
+      startLogs();
       state = emptyState();
 
       fs.onSnapshot(fs.collection(db, 'seats'), function (snap) {
@@ -348,6 +349,47 @@
     notifyAuth();
     readyCbs.slice().forEach(function (fn) { fn(); });
     notify();
+  }
+
+  // Activity log is stored in Firestore, not in this browser tab.
+  // Saved documents use wallT (capital T) as the sort time. Reading wallt misses every
+  // existing line, which is why the list stayed empty. The listener only reads.
+  var savedLogs = [];
+  var pendingLogs = [];
+  var logsStarted = false;
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function logWhen(v) {
+    if (v && typeof v.at === 'string' && v.at) return v.at;
+    var n = 0;
+    if (v && typeof v.wallT === 'number') n = v.wallT;
+    else if (v && typeof v.wallt === 'number') n = v.wallt;
+    else if (v && typeof v.t === 'number') n = v.t;
+    if (!n) return '';
+    var d = new Date(n);
+    if (isNaN(d.getTime())) return '';
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' +
+      pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+  }
+  function startLogs() {
+    if (logsStarted || !cloud) return;
+    logsStarted = true;
+    var fs = cloud.fs;
+    var q = fs.query(fs.collection(cloud.db, 'logs'), fs.orderBy('wallT', 'desc'), fs.limit(40));
+    fs.onSnapshot(q, function (snap) {
+      var rows = [], seen = {};
+      snap.forEach(function (d) {
+        var v = d.data() || {};
+        if (!v.text) return;
+        var stamp = typeof v.wallT === 'number' ? v.wallT : (typeof v.t === 'number' ? v.t : 0);
+        var who = v.actor || v.page || '';
+        var row = { id: d.id, when: logWhen(v), text: String(v.text), wallT: stamp, actor: who };
+        rows.push(row);
+        seen[row.wallT + '|' + row.text] = 1;
+      });
+      savedLogs = rows;
+      pendingLogs = pendingLogs.filter(function (p) { return !seen[p.wallT + '|' + p.text]; });
+      notify();
+    }, function (err) { console.warn('activity log', err); });
   }
 
   var reminderSent = {};
@@ -417,16 +459,44 @@
       return r;
     },
     tick: function () {                      // time-based auto-release
+      function snap(s) {
+        var m = {};
+        if (!s || !s.bookings) return m;
+        Object.keys(s.bookings).forEach(function (id) {
+          var b = s.bookings[id];
+          m[id] = b.status + '|' + b.endAt;
+        });
+        return m;
+      }
+      function noteAuto(before) {
+        Object.keys(state.bookings).forEach(function (id) {
+          var b = state.bookings[id];
+          var prev = before[id];
+          if (!prev || prev === b.status + '|' + b.endAt) return;
+          var text = '';
+          if (b.status === 'expired' && b.noShow) text = b.studentId + ' missed check-in at ' + b.seatId + '; the place was released';
+          else if (b.status === 'expired') text = b.studentId + ' could not start ' + b.seatId + '; the booking was released';
+          else if (b.status === 'completed' && b.endedBy === 'report') text = 'No confirmation at ' + b.seatId + '; the place was released';
+          else if (b.status === 'completed' && b.endedBy === 'time') text = b.studentId + ' finished at ' + b.seatId;
+          else if (b.status === 'reserved') text = b.studentId + ' reservation at ' + b.seatId + ' is now active';
+          else if (b.status === 'checked_in' && prev.slice(prev.indexOf('|') + 1) !== String(b.endAt)) text = b.studentId + ' continued at ' + b.seatId;
+          if (!text) return;
+          var docId = ('sys-' + id + '-' + b.status + '-' + (b.endedBy || '') + '-' + (b.endAt || '')).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 140);
+          Store.record(text, 'system', docId);
+        });
+      }
       if (mode === 'cloud') {
         if (status !== 'cloud') return 0;
+        var before = snap(state);
         var c = root.Rules.sweep(state, Store.now());
-        if (c > 0) { push(false, null, true); notify(); }
+        if (c > 0) { noteAuto(before); push(false, null, true); notify(); }
         sendDueReminders();
         return c;
       }
       localLoad();
+      var beforeLocal = snap(state);
       var n = root.Rules.sweep(state, Store.now());
-      if (n > 0) { localSave(); notify(); }
+      if (n > 0) { noteAuto(beforeLocal); localSave(); notify(); }
       sendDueReminders();
       return n;
     },
@@ -471,6 +541,40 @@
     saveStudentEmail: function (uid, email) {
       if (!cloud || !uid || !email) return Promise.resolve();
       return cloud.fs.setDoc(cloud.fs.doc(cloud.db, 'students', uid), { email: email });
+    },
+    activity: function () {
+      var out = pendingLogs.concat(savedLogs), seen = {}, res = [];
+      out.forEach(function (r) {
+        var k = (r.wallT || '') + '|' + r.text;
+        if (seen[k]) return;
+        seen[k] = 1;
+        res.push(r);
+      });
+      return res.slice(0, 40);
+    },
+    // One new document per action. Reset does not delete these.
+    // docId is set for automatic events so every open page writes the same line once.
+    record: function (text, page, docId) {
+      text = String(text || '').slice(0, 220);
+      if (!text) return;
+      var wallT = Date.now(), d = new Date();
+      var at = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' +
+        pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+      var who = (page === 'student' || page === 'system') ? page : 'admin';
+      var row = { text: text, wallT: wallT, at: at, page: who, actor: who };
+      if (!docId) {
+        pendingLogs.unshift({ when: at, text: text, wallT: wallT, actor: who });
+        if (pendingLogs.length > 20) pendingLogs.pop();
+        notify();
+      }
+      if (mode !== 'cloud' || !cloud) return;
+      var write = docId
+        ? cloud.fs.setDoc(cloud.fs.doc(cloud.db, 'logs', docId), row)
+        : cloud.fs.addDoc(cloud.fs.collection(cloud.db, 'logs'), row);
+      write.catch(function (err) {
+        if (docId && err && (err.code === 'permission-denied' || err.code === 'already-exists')) return;
+        console.warn('could not save activity log', err);
+      });
     }
   };
   root.Store = Store;

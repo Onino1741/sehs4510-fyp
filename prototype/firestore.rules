@@ -26,6 +26,23 @@ service cloud.firestore {
       allow read, write: if true;
     }
 
+    // Append-only. Sort field is wallT, the name already used by the saved documents.
+    // New lines do not also write t, so a reader cannot pick up the wrong field.
+    match /logs/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['text', 'wallT', 'at', 'page', 'actor'])
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() < 240
+        && request.resource.data.wallT is number
+        && request.resource.data.wallT > 0
+        && request.resource.data.at is string
+        && request.resource.data.at.size() < 40
+        && request.resource.data.page in ['admin', 'student', 'system']
+        && request.resource.data.actor in ['admin', 'student', 'system'];
+      allow update, delete: if false;
+    }
+
     match /students/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null

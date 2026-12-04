@@ -1,7 +1,8 @@
 """
 Generate the two kinds of QR codes used by the two-stage process.
 
-  Global Portal QR  -> <base>                (opens the booking portal / seat map)
+  Student page QR   -> <base>                (booking and check-in)
+  Global display QR -> the same host /global.html
   Individual Desk QR -> <base>?scan=<seatId>  (check-in for that desk)
 
 Usage:  python tools/make_qr.py [BASE_URL]
@@ -32,6 +33,8 @@ def save(url, name):
 
 
 save(BASE, "portal.svg")
+GLOBAL = BASE.split("student.html")[0] + "global.html"
+save(GLOBAL, "global.svg")
 for s in seats:
     save("%s?scan=%s" % (BASE, s["id"]), "desk-%s.svg" % s["id"])
 
@@ -45,8 +48,9 @@ html = (
     "<!DOCTYPE html><meta charset='utf-8'><title>QR print sheet</title>"
     "<style>body{font:13px Segoe UI,Arial;margin:16px}figure{display:inline-block;width:150px;margin:6px;"
     "text-align:center;border:1px solid #ccc;padding:6px;page-break-inside:avoid}img{width:120px}</style>"
-    "<h2>Global Portal QR (booking)</h2><img src='portal.svg' style='width:180px'><p>%s</p>"
-    "<h2>Individual Desk QR codes (check-in) - %d desks</h2>%s" % (BASE, len(seats), "".join(cells))
+    "<h2>Student page QR (booking)</h2><img src='portal.svg' style='width:180px'><p>%s</p>"
+    "<h2>Global display QR</h2><img src='global.svg' style='width:180px'><p>%s</p>"
+    "<h2>Individual Desk QR codes (check-in) - %d desks</h2>%s" % (BASE, GLOBAL, len(seats), "".join(cells))
 )
 with open(os.path.join(OUT, "print-sheet.html"), "w", encoding="utf-8") as f:
     f.write(html)

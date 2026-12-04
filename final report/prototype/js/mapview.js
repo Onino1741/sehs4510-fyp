@@ -464,7 +464,6 @@
     });
 
     var vb = { x: 0, y: 0, w: geo.w, h: geo.h };
-    var resetViewFn = null;
     if (opts.zoom && opts.lite) {
       // Move a bitmap of the map on the GPU. Changing viewBox would repaint every path and drop below 30fps.
       svg.style.transformOrigin = '0 0';
@@ -527,8 +526,6 @@
         zoomAt(e.clientX - r.left, e.clientY - r.top, cam.s * (e.deltaY < 0 ? 1.12 : 1 / 1.12));
       }, { passive: false });
       svg.addEventListener('pointerdown', function (e) {
-        e.preventDefault();
-        try { svg.setPointerCapture(e.pointerId); } catch (err) {}
         clearTimeout(settle);
         pointersL[e.pointerId] = { x: e.clientX, y: e.clientY };
         var ids = Object.keys(pointersL);
@@ -540,7 +537,6 @@
       });
       window.addEventListener('pointermove', function (e) {
         if (!pointersL[e.pointerId]) return;
-        e.preventDefault();
         pointersL[e.pointerId] = { x: e.clientX, y: e.clientY };
         var ids = Object.keys(pointersL);
         if (pinchL && ids.length >= 2) {
@@ -559,7 +555,7 @@
         var dx = e.clientX - dragL.x, dy = e.clientY - dragL.y;
         if (Math.abs(dx) + Math.abs(dy) > 9) dragL.moved = true;
         if (dragL.moved) { cam.x = dragL.cx + dx; cam.y = dragL.cy + dy; applyCam(); }
-      }, { passive: false });
+      });
       function endPtr(e) {
         delete pointersL[e.pointerId];
         if (Object.keys(pointersL).length < 2) pinchL = null;
@@ -618,14 +614,7 @@
         vb.y = Math.min(Math.max(vb.y, -200), geo.h - vb.h + 200);
         apply();
       }, { passive: false });
-      function resetView() {
-        vb = { x: 0, y: 0, w: geo.w, h: geo.h };
-        apply();
-      }
-      var lastTap = 0;
       svg.addEventListener('pointerdown', function (e) {
-        e.preventDefault();
-        try { svg.setPointerCapture(e.pointerId); } catch (err) {}
         pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
         var ids = Object.keys(pointers);
         if (ids.length >= 2) {
@@ -638,7 +627,6 @@
       });
       window.addEventListener('pointermove', function (e) {
         if (!pointers[e.pointerId]) return;
-        e.preventDefault();
         pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
         var ids = Object.keys(pointers);
         if (pinch && ids.length >= 2) {
@@ -658,22 +646,15 @@
         var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
         if (Math.abs(dx) + Math.abs(dy) > 9) drag.moved = true;
         if (drag.moved) { vb.x = drag.vx - dx / drag.k; vb.y = drag.vy - dy / drag.k; apply(); }
-      }, { passive: false });
+      });
       window.addEventListener('pointerup', function (e) {
-        var wasDrag = drag && drag.moved;
         delete pointers[e.pointerId];
         if (Object.keys(pointers).length < 2) pinch = null;
-        if (wasDrag) { svg._dragged = true; setTimeout(function () { svg._dragged = false; }, 0); }
-        else if (e.pointerType === 'touch' && !svg._dragged) {
-          var now = Date.now();
-          if (now - lastTap < 320) { resetView(); lastTap = 0; }
-          else lastTap = now;
-        }
+        if (drag && drag.moved) { svg._dragged = true; setTimeout(function () { svg._dragged = false; }, 0); }
         drag = null;
       });
       window.addEventListener('pointercancel', function (e) { delete pointers[e.pointerId]; pinch = null; drag = null; });
-      svg.addEventListener('dblclick', function () { resetView(); });
-      resetViewFn = resetView;
+      svg.addEventListener('dblclick', function () { vb = { x: 0, y: 0, w: geo.w, h: geo.h }; apply(); });
     }
 
     function update(state, o) {
@@ -699,13 +680,7 @@
       });
     }
 
-    return {
-      svg: svg,
-      update: update,
-      geo: geo,
-      nodes: nodes,
-      resetView: function () { if (resetViewFn) resetViewFn(); }
-    };
+    return { svg: svg, update: update, geo: geo, nodes: nodes };
   }
 
   root.MapView = { create: create, icon: icon, ICONS: ICONS, colourOf: colourOf };

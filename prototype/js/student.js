@@ -431,6 +431,17 @@
         ? { type: 'ok', text: name === 'leave' ? 'You left early. This place is available again.' : 'Cancelled.' }
         : { type: 'err', text: res.message };
     }
+    if (res && res.ok && S.record) {
+      var line = name === 'book' ? id + ' booked ' + selected
+        : name === 'checkin' ? id + ' checked in at ' + selected
+        : name === 'leave' ? id + ' left ' + selected
+        : name === 'cancel' ? id + ' cancelled ' + selected
+        : name === 'report' ? id + ' reported ' + selected
+        : name === 'confirm' ? id + ' confirmed still at ' + selected
+        : name === 'continue' ? id + ' continued ' + selected
+        : '';
+      if (line) S.record(line, 'student');
+    }
     paint();
     openSheet();
   }

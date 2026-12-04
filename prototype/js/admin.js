@@ -11,7 +11,6 @@
   var flash = null;
   var view = null;
   var filters = { avail: false, power: false, pc: false };
-  var log = [];
   var lastSig = '';
   var panelSig = '';
 
@@ -29,7 +28,7 @@
     return R.validStudentId(v) ? v : '';           // 8 digits + S or A, like a CPCE student number
   }
 
-  function addLog(text) { log.unshift({ t: S.now(), text: text }); if (log.length > 40) log.pop(); }
+  function addLog(text) { if (S.record) S.record(text, 'admin'); }
 
   /* ------------------------------------------------- date / time viewer */
   // The console shows live data until a later date or time is picked. Then every place that has a booking
@@ -99,9 +98,6 @@
   function drawMap() {
     view = MV.create($('mapWrap'), floor, { theme: 'light', labels: true, zoom: true, onPick: pick });
     paintMap();
-  }
-  function resetMapView() {
-    if (view && view.resetView) view.resetView();
   }
   function paintMap() { if (view) view.update(shown(), { selected: selected, dim: dim }); }
 
@@ -185,9 +181,14 @@
   }
 
   function renderLog() {
-    var html = '<h2>Activity log <small>this session</small></h2>';
-    if (!log.length) html += '<p class="empty">No actions yet. Reservations, check-ins, releases and automatic grace-period expiries are listed here.</p>';
-    log.slice(0, 8).forEach(function (l) { html += '<div class="logrow"><time>' + fmtTime(l.t) + '</time><span>' + esc(l.text) + '</span></div>'; });
+    var rows = S.activity ? S.activity() : [];
+    var html = '<h2>Activity log <small>whole system</small></h2>';
+    if (!rows.length) html += '<p class="empty">No actions yet. Student bookings, staff actions and automatic releases are kept here.</p>';
+    rows.slice(0, 12).forEach(function (l) {
+      var when = l.when || '';
+      if (when.length > 16) when = when.slice(5, 16);
+      html += '<div class="logrow"><time>' + esc(when) + '</time><span><b>' + esc(l.actor || '') + '</b> ' + esc(l.text) + '</span></div>';
+    });
     $('log').innerHTML = html;
   }
 
@@ -322,13 +323,12 @@
 
   /* ----------------------------------------------------------------- loop */
   function renderAll(force) {
-    var released = S.tick();
-    if (released > 0) addLog('Grace period expired: ' + released + ' reservation(s) released automatically');
+    S.tick();
     dropCache();
     syncViewer();
     paintMap();
     var st = S.get();
-    var sig = JSON.stringify(shown().seats) + Object.keys(st.bookings).length + log.length + '|' + isFuture() + viewAt();
+    var sig = JSON.stringify(shown().seats) + Object.keys(st.bookings).length + (S.activity ? S.activity().length : 0) + '|' + isFuture() + viewAt();
     if (force || sig !== lastSig) {
       lastSig = sig;
       renderTabs(); renderKpi(); renderZones(); renderLog();
@@ -367,7 +367,6 @@
       filters[k] = !filters[k];
       renderChips(); paintMap();
     });
-    if ($('mapReset')) $('mapReset').onclick = resetMapView;
     $('ffday').onclick = function () { S.advanceMinutes(24 * 60); addLog('Demo clock advanced by 1 day'); renderAll(true); };
     $('ff10').onclick = function () { S.advanceMinutes(10); addLog('Demo clock advanced by 10 minutes'); renderAll(true); };
     $('crowd').onclick = function () {
@@ -379,7 +378,7 @@
       renderAll(true);
     };
     $('reset').onclick = function () {
-      S.reset(); selected = null; log = []; userPicked = false;
+      S.reset(); selected = null; userPicked = false;
       addLog('Reset: all bookings deleted, every place is available'); renderAll(true);
     };
     function viewerChanged() { userPicked = true; renderAll(true); }
