@@ -1,4 +1,4 @@
-var SECRET = '174126896';
+var SECRET = ''; // YOUR_SECRET: leave blank here; put your own value in to test email
 var SITE = 'https://fypprototype-28d39.web.app/student.html';
 
 function doGet(e) {

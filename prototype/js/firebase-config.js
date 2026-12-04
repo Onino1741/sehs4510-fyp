@@ -18,6 +18,6 @@ window.CPCE_FIREBASE = {
   // Peer-report mail. The Apps Script sends from a Gmail account. Students never type this value.
   mail: {
     url: 'https://script.google.com/macros/s/AKfycbzj1qlpvgRUZs7XcDnrAhnWf0EPsFZfaiU2lXGTfykWZ0qhdPYcR9OsQpqw_wjXnuRmuw/exec',
-    secret: '174126896'
+    secret: '' // YOUR_SECRET: leave blank here; put your own value in to test email
   }
 };
