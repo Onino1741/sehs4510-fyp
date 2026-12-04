@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CPCE Library | Seat &amp; Study-Room Management Console</title>
   <link rel="stylesheet" href="css/map.css?v=20261118a">
-  <link rel="stylesheet" href="css/admin.css?v=20261204s">
+  <link rel="stylesheet" href="css/admin.css?v=20261204u">
 </head>
 <body class="console">
   <header class="top">
@@ -17,12 +17,16 @@
       </div>
     </div>
     <div class="tools">
-      <span class="clock" id="clock"></span>
-      <button id="ff10" class="btn ghost" title="Advance the demo clock by 10 minutes (tests the grace-period release)">+10 min</button>
-      <button id="ffday" class="btn ghost" title="Advance the demo clock by one day (the library is closed on Sundays)">+1 day</button>
-      <button id="crowd" class="btn ghost" title="Fill free places with simulated students: grey (just booked) and red (checked in). Real bookings stay.">Add crowd</button>
-      <button id="reset" class="btn ghost" title="Reset everything: all bookings are deleted and every place turns green">Reset demo</button>
-      <button id="adminOut" class="btn ghost" type="button">Sign out</button>
+      <div class="tool-meta">
+        <span class="clock" id="clock"></span>
+        <button id="adminOut" class="btn ghost" type="button">Sign out</button>
+      </div>
+      <div class="tool-actions">
+        <button id="ff10" class="btn ghost" title="Advance the demo clock by 10 minutes (tests the grace-period release)">+10 min</button>
+        <button id="ffday" class="btn ghost" title="Advance the demo clock by one day (the library is closed on Sundays)">+1 day</button>
+        <button id="crowd" class="btn ghost" title="Fill free places with simulated students: grey (just booked) and red (checked in). Real bookings stay.">Add crowd</button>
+        <button id="reset" class="btn ghost" title="Reset everything: all bookings are deleted and every place turns green">Reset demo</button>
+      </div>
     </div>
   </header>
 
